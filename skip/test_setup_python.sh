@@ -15,7 +15,7 @@ if python3 -c 'import yaml' 2>/dev/null; then
 fi
 # shellcheck source=skip/setup-python.sh
 source "$setup_script"
-"$GHA_SKIP_PYTHON" -c 'import yaml; assert yaml.__version__ == "6.0.3"'
+"$GHA_SKIP_PYTHON" -c 'import yaml; assert yaml.__version__ == "6.0.4"'
 selected_python="$GHA_SKIP_PYTHON"
 # shellcheck source=skip/setup-python.sh
 PATH=/nonexistent source "$setup_script"
