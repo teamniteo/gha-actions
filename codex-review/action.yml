@@ -47,7 +47,15 @@ runs:
         GH_TOKEN: ${{ inputs.github_token }}
         PR: ${{ github.event.pull_request.number || github.event.issue.number }}
         CONTEXT: ${{ runner.temp }}/codex-review-context
-      run: gh pr diff "$PR" > "$CONTEXT/diff.patch"
+      run: |
+        set -euo pipefail
+        gh pr diff "$PR" --name-only \
+          | git check-attr --stdin linguist-generated \
+          | sed -nE 's/: linguist-generated: (set|true)$//p' > "$CONTEXT/generated.txt"
+        gh pr diff "$PR" | awk -v generated="$CONTEXT/generated.txt" '
+          BEGIN { while ((getline file < generated) > 0) skip["diff --git a/" file " b/" file] }
+          /^diff --git / { keep = !($0 in skip) }
+          keep' > "$CONTEXT/diff.patch"
 
     - name: Review with Codex
       if: steps.check.outputs.run == 'true'
@@ -66,6 +74,7 @@ runs:
           Context directory: ${{ runner.temp }}/codex-review-context/
           Mention name: @${{ inputs.bot_name }}
           Diff: diff.patch in the context directory.
+          Changed generated files, left out of the diff: generated.txt in the context directory.
           Do not execute project code, change files or contact GitHub.
 
           Return findings and answers in the JSON schema. Each finding must
