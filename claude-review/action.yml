@@ -55,7 +55,7 @@ runs:
         fi
 
     - id: claude
-      uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+      uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
       if: steps.check.outputs.run == 'true'
       env:
         # Keep the OAuth token out of the shell commands Claude runs.
@@ -91,7 +91,7 @@ runs:
           --add-dir ${{ runner.temp }}/review-context
           --mcp-config '{"mcpServers": {"github_reply": {"command": "docker",
           "args": ["run", "-i", "--rm", "-e", "GITHUB_PERSONAL_ACCESS_TOKEN",
-          "ghcr.io/github/github-mcp-server:v2.3.0@sha256:f8ee4dedc7d5c8cb32854ab91cc92a31c55a8a5510708cf8742e9f9427588ca6",
+          "ghcr.io/github/github-mcp-server:v2.4.1@sha256:7eae7f2c66ead4304e5695676cdcb17469fbf3eaa557c1fcb664adb934af7bf6",
           "stdio", "--tools", "add_reply_to_pull_request_comment"],
           "env": {"GITHUB_PERSONAL_ACCESS_TOKEN": "${GH_TOKEN}"}}}}'
           --allowedTools "mcp__github_inline_comment__create_inline_comment,mcp__github_reply__add_reply_to_pull_request_comment,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*),Read,Glob,Grep${{ steps.check.outputs.mode == 'review' && steps.check.outputs.open == '0' && ',Bash(gh pr review:*)' || '' }}"
