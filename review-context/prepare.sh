@@ -75,10 +75,12 @@ fi
 echo "$AUTHOR: $mode ($skip)"
 
 if [ "$mode" != skip ]; then
-rev=$(jq -r '.nodes["niteo-agents"].locked.rev // "main"' nix/flake.lock 2>/dev/null || echo main)
-echo "teamniteo/agents@$rev: $RULES"
-for rule in $RULES; do
-  curl -fsSL -o "$CONTEXT/rules/$rule.md" \
-    "https://raw.githubusercontent.com/teamniteo/agents/$rev/rules/$rule.md"
-done
+  rev=$(jq -r '.nodes["niteo-agents"].locked.rev // "main"' nix/flake.lock 2>/dev/null || echo main)
+  for rule in $RULES; do
+    if ! curl -fsSL --remove-on-error -o "$CONTEXT/rules/$rule.md" \
+      "https://raw.githubusercontent.com/teamniteo/agents/$rev/rules/$rule.md"; then
+      echo "::warning::Shared review rules unavailable. Continuing with project guidance."
+      break
+    fi
+  done
 fi
