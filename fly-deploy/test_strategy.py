@@ -30,6 +30,8 @@ class StrategyTests(unittest.TestCase):
             '    sys.exit(int(os.environ.get("HEADS_STATUS", "0")))\n'
             'if name == "flyctl":\n'
             '    if os.environ.get("SSH_STATUS"): sys.exit(1)\n'
+            '    if os.environ.get("MULTIPLE_MACHINES"):\n'
+            '        print("No machine specified, using 123456789abcde in region ams", flush=True)\n'
             '    command = sys.argv[sys.argv.index("-C") + 1]\n'
             '    env = {**os.environ, "DATABASE_URL": "remote-database"}\n'
             "    sys.exit(subprocess.run(shlex.split(command), env=env).returncode)\n"
@@ -71,6 +73,8 @@ class StrategyTests(unittest.TestCase):
     def test_changed_or_unknown_database_stops(self):
         for env in (
             {"CURRENT": "old"},
+            {"MULTIPLE_MACHINES": "1", "CURRENT": "old\nnew"},
+            {"MULTIPLE_MACHINES": "1", "CURRENT": ""},
             {"CURRENT": ""},
             {"SSH_STATUS": "1"},
             {"DB_STATUS": "1"},
@@ -80,6 +84,11 @@ class StrategyTests(unittest.TestCase):
                 result = self.select(**env)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(self.output.read_text(), "strategy=stop\n")
+
+    def test_matching_database_rolls_with_multiple_machines(self):
+        result = self.select(MULTIPLE_MACHINES="1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.output.read_text(), "strategy=rolling\n")
 
     def test_multiple_heads_are_sorted(self):
         result = self.select(HEADS="b (head)\na (head)", CURRENT="a\nb")
