@@ -32,9 +32,8 @@ elif any('/reviews?' in x for x in a):
 else: print(json.dumps(dict(statuses=[dict(context='test-review')] if f['reviewed'] else [])))
 ''')
             gh.chmod(0o755)
-            # Convention loading remains offline in this policy test.
             curl = root / 'curl'
-            curl.write_text('#!/bin/sh\nexit 0\n')
+            curl.write_text('#!/bin/sh\nexit 22\n')
             curl.chmod(0o755)
             output = root / 'output'
             env = dict(os.environ, PATH=f'{root}:{os.environ["PATH"]}',
@@ -42,8 +41,10 @@ else: print(json.dumps(dict(statuses=[dict(context='test-review')] if f['reviewe
                        PR='1', REPO='owner/repo', AUTHOR=author, MARKER=marker,
                        STATUS='test-review', MENTION='@'+author, EVENT=event,
                        COMMENT=comment, RULES='conventions', GITHUB_OUTPUT=str(output))
-            subprocess.run(['bash', str(SCRIPT)], env=env, cwd=root,
-                           check=True, capture_output=True, text=True)
+            result = subprocess.run(['bash', str(SCRIPT)], env=env, cwd=root,
+                                    check=True, capture_output=True, text=True)
+            self.assertEqual('Shared review rules unavailable' in result.stdout,
+                             'run=true' in output.read_text())
             return dict(line.split('=', 1) for line in output.read_text().splitlines())
 
     def test_new_commit_reviews(self):
