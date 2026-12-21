@@ -35,6 +35,8 @@ selected_strategy=stop
 # DATABASE_URL must expand on the remote Machine.
 # shellcheck disable=SC2016
 if current=$(flyctl ssh console -a "$APP" --quiet -C 'sh -c '\''psql "$DATABASE_URL" -XAt --set ON_ERROR_STOP=on -c "SELECT version_num FROM public.alembic_version ORDER BY version_num"'\'''); then
+    # Even with --quiet, flyctl announces its choice on stdout when several Machines are running.
+    current=$(sed -E '1{/^No machine specified, using [^ ]+ in region [^ ]+$/d;}' <<< "$current")
     if [[ -n "$current" && "$current" == "$heads" ]]; then
         selected_strategy=rolling
     fi
